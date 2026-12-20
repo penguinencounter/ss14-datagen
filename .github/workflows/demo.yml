@@ -1,0 +1,26 @@
+name: matrix demo
+on:
+  workflow_dispatch:
+
+jobs:
+  read_manifest:
+    runs-on: ubuntu-latest
+    outputs:
+      mat: ${{steps.generate.outputs.mat}}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          filter: tree:0
+          fetch-depth: 1
+
+      - id: generate
+        run: |
+          echo "mat=$(jq -c <manifest.json)" >> $GITHUB_OUTPUT
+  build:
+    needs: read_manifest
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include: ${{ fromJson(needs.read_manifest.outputs.mat) }}
+    steps:
+      - run: echo '${{ matrix.name }} from ${{ matrix.file }}'
