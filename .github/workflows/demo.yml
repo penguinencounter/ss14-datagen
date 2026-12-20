@@ -43,4 +43,12 @@ jobs:
       - name: Setup uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
       - name: Clone with dependencies
-        run: uv run datagen/ci_fetch.py "datagen/$generator_file"
+        run: |
+          pushd datagen || exit 1
+          uv run ci_fetch.py "$generator_file"
+          popd
+      - name: Run generator
+        run: |
+          pushd datagen || exit 1
+          uv run main.py "$generator_file"
+          popd
