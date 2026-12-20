@@ -1,0 +1,17 @@
+{
+    "ci": {
+        "clone": [
+            "https://github.com/ss14Starlight/space-station-14.git",
+            "--recurse-submodules",
+            "--filter=tree:0", "--also-filter-submodules",
+            "--branch=starlight-dev",
+            "${REPO_LOCATION}"
+        ]
+    },
+    "BasePath": "${REPO_LOCATION}",
+    "PrototypeLocations": [
+        "Resources/Prototypes",
+        "RobustToolbox/Resources/Prototypes"
+    ],
+    "Partials": "Resources/PartialPrototypes/partialPrototypes.yml"
+}

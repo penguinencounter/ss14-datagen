@@ -1,0 +1,17 @@
+{
+    "ci": {
+        "clone": [
+            "https://github.com/space-wizards/space-station-14.git",
+            "--recurse-submodules",
+            "--filter=tree:0", "--also-filter-submodules",
+            "--branch=master",
+            "${REPO_LOCATION}"
+        ]
+    },
+    "BasePath": "${REPO_LOCATION}",
+    "PrototypeLocations": [
+        "Resources/Prototypes",
+        "RobustToolbox/Resources/Prototypes"
+    ],
+    "Partials": null
+}

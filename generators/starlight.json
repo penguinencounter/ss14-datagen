@@ -1,0 +1,8 @@
+{
+    "BasePath": "../space-station-14-starlight",
+    "PrototypeLocations": [
+        "Resources/Prototypes",
+        "RobustToolbox/Resources/Prototypes"
+    ],
+    "Partials": "Resources/PartialPrototypes/partialPrototypes.yml"
+}

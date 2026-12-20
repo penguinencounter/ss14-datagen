@@ -1,0 +1,8 @@
+{
+    "BasePath": "../space-station-14-upstream",
+    "PrototypeLocations": [
+        "Resources/Prototypes",
+        "RobustToolbox/Resources/Prototypes"
+    ],
+    "Partials": null
+}
