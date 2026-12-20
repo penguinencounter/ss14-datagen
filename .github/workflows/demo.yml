@@ -20,17 +20,27 @@ jobs:
   build:
     needs: read_manifest
     runs-on: ubuntu-latest
+    continue-on-error: true
     strategy:
       matrix:
         name: ${{ fromJson(needs.read_manifest.outputs.mat) }}
+      fail-fast: false
+    env:
+      REPO_LOCATION: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: datagen
       - name: Fill out environment from matrix data
         run: |
           # Determine the filename by reading the manifest again:
           generator_name=${{matrix.name}}
-          generator_file=$(jq -r --arg target "$generator_name" '.[] | select(.name == $target) | .file' <manifest.json)
+          generator_file=$(jq -r --arg target "$generator_name" '.[] | select(.name == $target) | .file' <"$GITHUB_WORKSPACE/datagen/manifest.json")
 
           echo "generator_name=$generator_name" >> "$GITHUB_ENV"
           echo "generator_file=$generator_file" >> "$GITHUB_ENV"
           echo "$generator_name from $generator_file"
+      - name: Setup uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      - name: Clone with dependencies
+        run: uv run datagen/ci_fetch.py "datagen/$generator_file"
