@@ -4,6 +4,7 @@ on:
 
 jobs:
   read_manifest:
+    name: Read Manifest
     runs-on: ubuntu-latest
     outputs:
       mat: ${{steps.generate.outputs.mat}}
@@ -15,12 +16,21 @@ jobs:
 
       - id: generate
         run: |
-          echo "mat=$(jq -c <manifest.json)" >> $GITHUB_OUTPUT
+          echo "mat=$(jq -c 'map(.name)' <manifest.json)" >> "$GITHUB_OUTPUT"
   build:
     needs: read_manifest
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        include: ${{ fromJson(needs.read_manifest.outputs.mat) }}
+        name: ${{ fromJson(needs.read_manifest.outputs.mat) }}
     steps:
-      - run: echo '${{ matrix.name }} from ${{ matrix.file }}'
+      - uses: actions/checkout@v7
+      - name: Fill out environment from matrix data
+        run: |
+          # Determine the filename by reading the manifest again:
+          generator_name=${{matrix.name}}
+          generator_file=$(jq -r --arg target "$generator_name" '.[] | select(.name == $target) | .file' <manifest.json)
+
+          echo "generator_name=$generator_name" >> "$GITHUB_ENV"
+          echo "generator_file=$generator_file" >> "$GITHUB_ENV"
+          echo "$generator_name from $generator_file"
