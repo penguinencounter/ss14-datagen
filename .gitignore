@@ -16,3 +16,6 @@ wheels/
 # Temporary exports
 formatted/
 export_*.json
+
+# Meant to be in the `distrib` branch
+/dist
