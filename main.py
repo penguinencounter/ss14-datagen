@@ -12,7 +12,7 @@ from yaml import SequenceNode, compose, safe_load
 
 import src.yaml2json as yaml2json
 from src.output import rp, track
-from src.util import DatagenEnvironment, inject_env
+from src.util import DatagenEnvironment, inject_env, rm_bom
 
 
 def mapping_strip_tags(mapping: dict) -> dict:
@@ -148,10 +148,21 @@ def discover_locales(env: DatagenEnvironment) -> dict[str, list[Path]]:
     return language_files
 
 
+def load_locales(locale: dict[str, list[Path]]) -> dict[str, list[str]]:
+    expanded: dict[str, list[str]] = {}
+    for k, paths in locale.items():
+        expanded[k] = []
+        for path in track(paths, description=f"Reading locale ({k})."):
+            with open(path, "r", encoding="utf-8") as f:
+                expanded[k].append(rm_bom(f.read()))
+
+    return expanded
+
+
 @click.command()
 @click.argument(
     "conf_file",
-    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False),
+    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path),
 )
 def main(conf_file: Path):
     with open(conf_file, "r", encoding="utf-8") as f:
@@ -190,6 +201,8 @@ def main(conf_file: Path):
     rp(f"[green][bold]{len(all_the_prototypes)}[/] prototypes[/]")
     rp(f"[green][bold]{len(all_the_partials)}[/] partials[/]")
 
+    all_locales = load_locales(locales)
+
     proto_by_id = {}
     proto_by_id_resolved = {}
 
@@ -200,6 +213,9 @@ def main(conf_file: Path):
 
     with open("export_partials.json", "w", encoding="utf-8") as f:
         json.dump(all_the_partials, f)
+
+    with open("export_locales.json", "w", encoding="utf-8") as f:
+        json.dump(all_locales, f)
 
     rp(f"[green][bold]Complete[/] into ./export.json[/]")
 

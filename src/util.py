@@ -18,3 +18,8 @@ class DatagenEnvironment(NamedTuple):
     partial_decl: Path | None
     partial_roots: list[Path]
     locale_roots: list[Path]
+
+
+def rm_bom(content: str) -> str:
+    # remove byte order mark
+    return re.sub(r'^\ufeff', '', content)

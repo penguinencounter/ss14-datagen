@@ -12,15 +12,7 @@ from src.util import inject_env
 def root(): ...
 
 
-@root.command(
-    "query",
-    help="retrieve the latest hash from the remote specified in a CI configuration file",
-)
-@click.argument(
-    "conf_file",
-    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False),
-)
-def query(conf_file: Path, quiet: bool = False):
+def _query(conf_file: Path, quiet: bool = True) -> str:
     with open(conf_file, "r", encoding="utf-8") as f:
         configuration = json.load(f)
 
@@ -31,22 +23,27 @@ def query(conf_file: Path, quiet: bool = False):
     )
     cmdline: list[str] = ["git", "ls-remote", ci_options["repo"], full_name]
 
-    result = subprocess.check_output(cmdline)
+    result = str(subprocess.check_output(cmdline), encoding='utf-8')
+    commit_hash = result.split("\t")[0]
     if not quiet:
-        print(str(result, encoding="utf-8").split("\t")[0])
-    return result
+        print(commit_hash)
+    return commit_hash
 
 
-@root.command("check", help="check the up-to-date status of a bundle manifest")
+@root.command(
+    "query",
+    help="retrieve the latest hash from the remote specified in a CI configuration file",
+)
 @click.argument(
     "conf_file",
-    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False),
+    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path),
 )
-@click.argument(
-    "bundle_manifest",
-    type=click.Path(exists=False, file_okay=True, dir_okay=False, readable=True),
-)
-def check(conf_file: Path, bundle_manifest: Path, quiet: bool = False):
+def query(conf_file: Path):
+    _query(conf_file, quiet=False)
+
+
+def _check(conf_file: Path, bundle_manifest: Path, quiet: bool = True):
+
     def result(value: str) -> str:
         if not quiet:
             print(value)
@@ -55,13 +52,35 @@ def check(conf_file: Path, bundle_manifest: Path, quiet: bool = False):
     if not bundle_manifest.exists():
         return result("false")
 
-    latest = query(conf_file, quiet=True)
+    with open(bundle_manifest, 'r', encoding='utf-8') as f:
+        manifest_data = json.load(f)
+
+    if "commit" not in manifest_data:
+        return result("false")
+
+    latest = _query(conf_file)
+    if latest != manifest_data["commit"]:
+        return result("false")
+    return result("true")
+
+
+@root.command("check", help="check the up-to-date status of a bundle manifest")
+@click.argument(
+    "conf_file",
+    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path),
+)
+@click.argument(
+    "bundle_manifest",
+    type=click.Path(exists=False, file_okay=True, dir_okay=False, readable=True, path_type=Path),
+)
+def check(conf_file: Path, bundle_manifest: Path):
+    _check(conf_file, bundle_manifest, quiet=False)
 
 
 @root.command("clone", help="clone the remote specified in a CI configuration file")
 @click.argument(
     "conf_file",
-    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False),
+    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path),
 )
 def clone(conf_file: Path):
     with open(conf_file, "r", encoding="utf-8") as f:

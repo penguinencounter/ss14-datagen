@@ -9,6 +9,7 @@ there are some special keys that have meaning:
 - `format`: number representing the schema version
 - `id`: string with the bundle's identifier
 - `commit`: commit that the bundle was built from
+- `date`: unix timestamp of build creation
 - `content`: relative path to flattened prototype data
 - `lang`: relative path to i18n tokens
 
@@ -19,5 +20,8 @@ there are some special keys that have meaning:
 - top-level list of resolved prototypes. client is responsible for indexing it appropriately
 
 ## bundle language file format
-- probably gzipped json again (virtual filesystem)
+- probably gzipped json again (virtual filesystem though)
 - [fluent.js](https://github.com/projectfluent/fluent.js/)
+- need to reimplement `LocalizationManager.Functions.cs` :pensive:
+  - https://github.com/projectfluent/fluent/issues/78
+  - https://github.com/projectfluent/fluent.js/issues/114
