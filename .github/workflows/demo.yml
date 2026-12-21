@@ -53,6 +53,7 @@ jobs:
       - name: Do we actually need to do anything?
         id: up_to_date
         run: |
+          pushd datagen || exit 1
           up_to_date=$(uv run ci.py check "$GITHUB_WORKSPACE/datagen/$generator_file" "$GITHUB_WORKSPACE/distrib/dist/$generator_name.json")
           echo "up_to_date=$up_to_date" >> "$GITHUB_OUTPUT"
           if [ "$up_to_date" = "true" ]; then
@@ -60,6 +61,7 @@ jobs:
           else
             echo "new changes since last generated"
           fi
+          popd
       - name: Clone with dependencies
         if: ${{ steps.up_to_date.outputs.up_to_date == 'false' }}
         run: |
