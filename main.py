@@ -1,22 +1,17 @@
-from collections import defaultdict
 import copy
 import itertools
+import json
 import os
-from pathlib import Path
 import re
+from collections import defaultdict
+from pathlib import Path
 from typing import Any, NamedTuple
 
 import rich_click as click
-
-from yaml import (
-    SequenceNode,
-    safe_load,
-    compose,
-)
-import json
-from src.output import rp, track
+from yaml import SequenceNode, compose, safe_load
 
 import src.yaml2json as yaml2json
+from src.output import rp, track
 from src.util import DatagenEnvironment, inject_env
 
 
@@ -99,7 +94,7 @@ def load_enviroment(configuration: dict) -> DatagenEnvironment:
         prototype_roots=prototype_roots,
         partial_decl=partial_decl,
         partial_roots=partial_roots,
-        locale_roots=locale_roots
+        locale_roots=locale_roots,
     )
 
 
@@ -144,14 +139,13 @@ def discover_locales(env: DatagenEnvironment) -> dict[str, list[Path]]:
     language_files: defaultdict[str, list[Path]] = defaultdict(list)
     for lang, roots in per_lang_roots.items():
         rp(f"[blue]Discovering locale for {lang} ({len(roots)} roots)")
-        for dirpath, dirnames, filenames in itertools.chain(
-            *[p.walk() for p in roots]
-        ):
-            language_files[lang] += [dirpath / file for file in filenames if file.endswith(".ftl")]
+        for dirpath, dirnames, filenames in itertools.chain(*[p.walk() for p in roots]):
+            language_files[lang] += [
+                dirpath / file for file in filenames if file.endswith(".ftl")
+            ]
         rp(f"[green]  {len(language_files[lang])} locale files")
 
     return language_files
-
 
 
 @click.command()

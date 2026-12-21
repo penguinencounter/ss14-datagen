@@ -1,15 +1,9 @@
 from typing import Any
-from yaml import (
-    MappingNode,
-    SequenceNode,
-    ScalarNode,
-    safe_load,
-    compose,
-    Node,
-)
-from rich import print as rp
+
+from yaml import MappingNode, Node, ScalarNode, SequenceNode, compose, safe_load
 
 from src.funky_types import MixDict
+from src.output import rp
 
 
 def handle_map(
