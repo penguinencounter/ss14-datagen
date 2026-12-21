@@ -50,12 +50,24 @@ jobs:
           echo "$generator_name from $generator_file"
       - name: Setup uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      - name: Do we actually need to do anything?
+        id: up_to_date
+        run: |
+          up_to_date=$(uv run ci.py check "$GITHUB_WORKSPACE/datagen/$generator_file" "$GITHUB_WORKSPACE/distrib/dist/$generator_name.json")
+          echo "up_to_date=$up_to_date" >> "$GITHUB_OUTPUT"
+          if [ "$up_to_date" = "true" ]; then
+            echo "everything up to date!"
+          else
+            echo "new changes since last generated"
+          fi
       - name: Clone with dependencies
+        if: ${{ steps.up_to_date.outputs.up_to_date == 'false' }}
         run: |
           pushd datagen || exit 1
           uv run ci.py clone "$generator_file"
           popd
       - name: Run generator
+        if: ${{ steps.up_to_date.outputs.up_to_date == 'false' }}
         run: |
           pushd datagen || exit 1
           uv run main.py "$generator_file"
