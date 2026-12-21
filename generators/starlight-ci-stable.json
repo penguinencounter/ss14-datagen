@@ -6,7 +6,9 @@
             "--filter=tree:0", "--also-filter-submodules",
             "--branch=Starlight",
             "${REPO_LOCATION}"
-        ]
+        ],
+        "repo": "https://github.com/ss14Starlight/space-station-14.git",
+        "branch": "Starlight"
     },
     "BasePath": "${REPO_LOCATION}",
     "PrototypeLocations": [

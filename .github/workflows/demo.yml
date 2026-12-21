@@ -45,7 +45,7 @@ jobs:
       - name: Clone with dependencies
         run: |
           pushd datagen || exit 1
-          uv run ci_fetch.py "$generator_file"
+          uv run ci.py clone "$generator_file"
           popd
       - name: Run generator
         run: |

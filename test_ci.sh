@@ -16,7 +16,7 @@ fi
 echo "Clone target: $REPO_LOCATION"
 echo "Generator file: $GENERATOR"
 
-uv run ci_fetch.py "$GENERATOR" || exit 1
+uv run ci.py clone "$GENERATOR" || exit 1
 uv run main.py "$GENERATOR" || exit 2
 mkdir -p formatted
 jq <export_raw.json >formatted/raw.json

@@ -6,7 +6,9 @@
             "--filter=tree:0", "--also-filter-submodules",
             "--branch=stable",
             "${REPO_LOCATION}"
-        ]
+        ],
+        "repo": "https://github.com/space-wizards/space-station-14.git",
+        "branch": "stable"
     },
     "BasePath": "${REPO_LOCATION}",
     "PrototypeLocations": [
