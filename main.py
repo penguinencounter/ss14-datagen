@@ -1,9 +1,10 @@
+from collections import defaultdict
 import copy
 import itertools
 import os
 from pathlib import Path
 import re
-from typing import Any
+from typing import Any, NamedTuple
 
 import rich_click as click
 
@@ -16,7 +17,7 @@ import json
 from src.output import rp, track
 
 import src.yaml2json as yaml2json
-from src.util import inject_env
+from src.util import DatagenEnvironment, inject_env
 
 
 def mapping_strip_tags(mapping: dict) -> dict:
@@ -69,6 +70,90 @@ def resolve_inheritance(
     return {}
 
 
+def load_enviroment(configuration: dict) -> DatagenEnvironment:
+    base_path = Path(inject_env(configuration["BasePath"])).resolve()
+
+    prototype_roots: list[Path] = [
+        base_path / inject_env(subpath)
+        for subpath in configuration["PrototypeLocations"]
+    ]
+
+    partial_decl: Path | None
+
+    if configuration["Partials"] is not None:
+        partial_decl = partial = base_path / configuration["Partials"]
+        with open(partial, "r", encoding="utf-8") as f:
+            partial_roots: list[Path] = [
+                base_path / "Resources" / inject_env(subpath).removeprefix("/")
+                for subpath in safe_load(f)
+            ]
+    else:
+        partial_decl = None
+        partial_roots = []
+
+    locale_roots: list[Path] = [
+        base_path / inject_env(subpath) for subpath in configuration["LocaleLocations"]
+    ]
+    return DatagenEnvironment(
+        base_path=base_path,
+        prototype_roots=prototype_roots,
+        partial_decl=partial_decl,
+        partial_roots=partial_roots,
+        locale_roots=locale_roots
+    )
+
+
+def discover_prototypes(env: DatagenEnvironment) -> list[Path]:
+    exclusions = env.partial_roots + env.locale_roots
+    prototype_roots = env.prototype_roots
+    rp(
+        f"[blue]Discovering prototype definitions ({len(env)} roots - {len(exclusions)} exclusions)"
+    )
+
+    proto_files: list[Path] = []
+    for dirpath, dirnames, filenames in itertools.chain(
+        *[p.walk() for p in prototype_roots]
+    ):
+        if any(dirpath.is_relative_to(x) for x in exclusions):
+            continue
+        proto_files += [dirpath / file for file in filenames if file.endswith(".yml")]
+
+    rp(f"[green]  {len(proto_files)} prototype files")
+    return proto_files
+
+
+def discover_partials(env: DatagenEnvironment):
+    partial_roots = env.partial_roots
+    rp(f"[blue]Discovering partial definitions ({len(partial_roots)} roots)")
+    partial_files: list[Path] = []
+    for dirpath, dirnames, filenames in itertools.chain(
+        *[p.walk() for p in partial_roots]
+    ):
+        partial_files += [dirpath / file for file in filenames if file.endswith(".yml")]
+
+    rp(f"[green]  {len(partial_files)} partial files")
+    return partial_files
+
+
+def discover_locales(env: DatagenEnvironment) -> dict[str, list[Path]]:
+    # Unlike the rest of the resources, the immediate children of the roots are special.
+    per_lang_roots: defaultdict[str, list[Path]] = defaultdict(list)
+    for child in itertools.chain(*[p.iterdir() for p in env.locale_roots]):
+        per_lang_roots[child.stem].append(child)
+
+    language_files: defaultdict[str, list[Path]] = defaultdict(list)
+    for lang, roots in per_lang_roots.items():
+        rp(f"[blue]Discovering locale for {lang} ({len(roots)} roots)")
+        for dirpath, dirnames, filenames in itertools.chain(
+            *[p.walk() for p in roots]
+        ):
+            language_files[lang] += [dirpath / file for file in filenames if file.endswith(".ftl")]
+        rp(f"[green]  {len(language_files[lang])} locale files")
+
+    return language_files
+
+
+
 @click.command()
 @click.argument(
     "conf_file",
@@ -77,39 +162,12 @@ def resolve_inheritance(
 def main(conf_file: Path):
     with open(conf_file, "r", encoding="utf-8") as f:
         configuration = json.load(f)
-    base_path = Path(inject_env(configuration["BasePath"])).resolve()
-    rp("base path:", base_path)
+    env = load_enviroment(configuration)
+    rp(env)
 
-    prototypes: list[Path] = [
-        base_path / inject_env(subpath) for subpath in configuration["PrototypeLocations"]
-    ]
-    rp("prototypes:", *prototypes)
-
-    if configuration["Partials"] is not None:
-        with open(base_path / configuration["Partials"], "r", encoding="utf-8") as f:
-            partials: list[Path] = [
-                base_path / "Resources" / inject_env(subpath).removeprefix("/")
-                for subpath in safe_load(f)
-            ]
-    else:
-        partials = []
-    rp("partials:", *partials)
-
-    prototype_files: list[Path] = []
-    for dirpath, dirnames, filenames in itertools.chain(
-        *[p.walk() for p in prototypes]
-    ):
-        if any(dirpath.is_relative_to(x) for x in partials):
-            continue
-        prototype_files += [
-            dirpath / file for file in filenames if file.endswith(".yml")
-        ]
-
-    partial_files: list[Path] = []
-    for dirpath, dirnames, filenames in itertools.chain(*[p.walk() for p in partials]):
-        partial_files += [dirpath / file for file in filenames if file.endswith(".yml")]
-
-    rp(f"[green][bold]{len(prototype_files)}[/] prototype files, excluding partials[/]")
+    prototype_files = discover_prototypes(env)
+    partial_files = discover_partials(env)
+    locales = discover_locales(env)
 
     all_the_prototypes = []
     n_protos_w = len(str(len(prototype_files)))

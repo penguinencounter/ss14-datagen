@@ -15,5 +15,9 @@
         "Resources/Prototypes",
         "RobustToolbox/Resources/Prototypes"
     ],
+    "LocaleLocations": [
+        "Resources/Locale",
+        "RobustToolbox/Resources/Locale"
+    ],
     "Partials": null
 }
