@@ -21,7 +21,7 @@ jobs:
         run: |
           echo "mat=$(jq -c 'map(.name)' <manifest.json)" >> "$GITHUB_OUTPUT"
   build:
-    name: Build new content
+    name: Build
     needs: read_manifest
     runs-on: ubuntu-latest
     continue-on-error: true
