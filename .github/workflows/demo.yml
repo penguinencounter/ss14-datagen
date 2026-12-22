@@ -7,7 +7,7 @@ permissions:
 
 jobs:
   read_manifest:
-    name: Read Manifest
+    name: Read manifest
     runs-on: ubuntu-latest
     outputs:
       mat: ${{steps.generate.outputs.mat}}
@@ -21,6 +21,7 @@ jobs:
         run: |
           echo "mat=$(jq -c 'map(.name)' <manifest.json)" >> "$GITHUB_OUTPUT"
   build:
+    name: Build new content
     needs: read_manifest
     runs-on: ubuntu-latest
     continue-on-error: true
