@@ -22,4 +22,4 @@ class DatagenEnvironment(NamedTuple):
 
 def rm_bom(content: str) -> str:
     # remove byte order mark
-    return re.sub(r'^\ufeff', '', content)
+    return re.sub(r"^\ufeff", "", content)

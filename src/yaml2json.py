@@ -1,9 +1,10 @@
 from typing import Any
 
-from yaml import MappingNode, Node, ScalarNode, SequenceNode, compose, safe_load
+from yaml import MappingNode, Node, ScalarNode, SequenceNode
 
 from src.funky_types import MixDict
 from src.output import rp
+from src.tags import RobustTags as RT, Tags as T
 
 
 def handle_map(
@@ -16,33 +17,35 @@ def handle_map(
     for k, v in content:
         output[k] = v
     if map.tag != DEFAULT:
-        if map.tag.startswith("!type:"):
-            output.secondary["!type"] = map.tag[len("!type:") :]
-        elif map.tag.startswith("!Index:"):
-            output.secondary["!Index"] = map.tag[len("!Index:") :]
-        elif map.tag.startswith("!CombineIndex:"):
-            output.secondary["!CombineIndex"] = int(map.tag[len("!CombineIndex:") :])
-        elif map.tag == "!Clear":
-            output.secondary["!Clear"] = True
-        elif map.tag == "!Remove":
+        if map.tag.startswith(RT.typeP):
+            output.secondary[RT.type] = map.tag[len(RT.typeP) :]
+        elif map.tag.startswith(RT.IndexP):
+            output.secondary[RT.Index] = map.tag[len(RT.IndexP) :]
+        elif map.tag.startswith(RT.CombineIndexP):
+            output.secondary[RT.CombineIndex] = int(
+                map.tag[len(RT.CombineIndexP) :]
+            )
+        elif map.tag == RT.Clear:
+            output.secondary[RT.Clear] = True
+        elif map.tag == RT.Remove:
             rp("[yellow]!Remove applied to mapping. are you SURE?")
             # Ideally we would !repr this but sadly that makes this way more clamplicated so Nope!
-            output.secondary["!RemoveMapping"] = True
+            output.secondary[T.RemoveMapping] = True
         else:
-            output.secondary["!tag"] = map.tag
+            output.secondary[T.tag] = map.tag
     return output
 
 
 def handle_seq(seq: SequenceNode) -> list[Node] | dict[str, Any]:
     DEFAULT = "tag:yaml.org,2002:seq"
     if seq.tag != DEFAULT:
-        secondary = {"!repr": seq.value}
-        if seq.tag == "!Clear":
-            secondary["!Clear"] = True
-        elif seq.tag == "!Remove":
+        secondary = {T.repr: seq.value}
+        if seq.tag == RT.Clear:
+            secondary[RT.Clear] = True
+        elif seq.tag == RT.Remove:
             # WHAT DOES IT MEAN????
             rp("[yellow]!Remove applied to sequence. are you SURE?")
-            secondary["!Remove"] = True
+            secondary[RT.Remove] = True
         else:
             rp("[red]unknown seq tag", seq.tag)
             raise ValueError()
@@ -67,15 +70,6 @@ booleans = {
     "FALSE": False,
 }
 
-basic_types = {
-    "tag:yaml.org,2002:str",
-    "tag:yaml.org,2002:float",
-    "tag:yaml.org,2002:int",
-    "tag:yaml.org,2002:bool",
-    "tag:yaml.org,2002:null",
-    "!type:String",
-}
-
 
 def handle_scalar_inner(
     scalar: ScalarNode,
@@ -94,63 +88,65 @@ def handle_scalar_inner(
             return booleans[scalar.value]
         case "tag:yaml.org,2002:null":
             return None
-        case "!PartialOnly":
+        case RT.PartialOnly:
             if attachments is None:
                 rp("[red]!PartialOnly in non-dict context[/]")
                 raise ValueError("inappropriate !PartialOnly")
-            attachments["!PartialOnly"] = True
+            attachments[RT.PartialOnly] = True
             return scalar.value
-        case "!Append":
+        case RT.Append:
             if attachments is None:
                 rp("[red]!Append in non-dict context[/]")
                 raise ValueError("inappropriate !Append")
-            attachments["!Append"] = True
+            attachments[RT.Append] = True
             return scalar.value
-        case "!Remove":
+        case RT.Remove:
             if is_lhs:
                 if attachments is not None:
-                    attachments["!RemoveMapping"] = True
+                    attachments[T.RemoveMapping] = True
                 else:
                     rp("[red]lhs !Remove not in map (why)")
                 return scalar.value
             if scalar.value != "":
-                return {"!Remove": True, "!repr": scalar.value}
+                return {RT.Remove: True, T.repr: scalar.value}
             else:
-                return {"!Remove": True}
-        case tag if tag.startswith("!Index:"):
-            value = tag[len("!Index:") :]  # "-0" means something different than "0" smh
+                return {RT.Remove: True}
+        case tag if tag.startswith(RT.IndexP):
+            value = tag[
+                len(RT.IndexP) :
+            ]  # "-0" means something different than "0" smh
             if is_lhs:
                 assert repr_hint is not None
-                repr_hint["!Index"] = value
+                repr_hint[RT.Index] = value
                 return scalar.value
             if scalar.value != "":
                 if attachments is not None:
                     rp(
                         "[yellow]!Index in dict context, where this doesn't make any sense[/]"
                     )
-                return {"!Index": value, "!repr": scalar.value}
+                return {RT.Index: value, T.repr: scalar.value}
             else:
                 rp("[red]!Index with no target (!)[/]")
-                return {"!Index": value}
-        case tag if tag.startswith("!CombineIndex:"):
+                return {RT.Index: value}
+        case tag if tag.startswith(RT.CombineIndexP):
             rp(f"[blue]{tag}: on '{scalar.value}'[/]")
-            value = int(tag[len("!CombineIndex:") :])
+            value = int(tag[len(RT.CombineIndexP) :])
             if is_lhs:
                 if attachments is not None:
-                    attachments["!CombineIndex"] = value
+                    attachments[RT.CombineIndex] = value
                 else:
                     rp("[red]lhs !CombineIndex not in map (why)")
                 return scalar.value
             else:
-                return {"!CombineIndex": value, "!repr": scalar.value}
-        case "!Clear":
+                return {RT.CombineIndex: value, T.repr: scalar.value}
+        case RT.Clear:
             rp(f"[blue]!Clear: on '{scalar.value}'[/]")
             if is_lhs:
                 assert repr_hint is not None
-                repr_hint["!Clear"] = True
+                repr_hint[RT.Clear] = True
                 return scalar.value
             else:
-                return {"!Clear": True, "!repr": scalar.value}
+                return {RT.Clear: True, T.repr: scalar.value}
         case _ if is_lhs:
             rp(
                 "[red][bold]bad[/] unexpected scalar node type:",
@@ -158,16 +154,16 @@ def handle_scalar_inner(
                 "[red]and value",
                 scalar.value,
             )
-            return {"!type": "unknown!", "!repr": scalar.value}
+            return {RT.type: "unknown!", T.repr: scalar.value}
         case _:
             result = {}
-            if scalar.tag.startswith("!type:"):
-                result["!type"] = scalar.tag[len("!type:") :]
+            if scalar.tag.startswith(RT.typeP):
+                result[RT.type] = scalar.tag[len(RT.typeP) :]
             else:
-                result["!tag"] = scalar.tag
+                result[T.tag] = scalar.tag
             if scalar.value != "":
-                result["!repr"] = scalar.value
-            if "!tag" in result or "!repr" in result:
+                result[T.repr] = scalar.value
+            if T.tag in result or T.repr in result:
                 rp(
                     "[yellow]unknown scalar node type:",
                     scalar.tag,
@@ -188,7 +184,7 @@ def handle_scalar(
         if isinstance(result, dict):
             return result | repr_hint
         else:
-            return {"!repr": result} | repr_hint
+            return {T.repr: result} | repr_hint
     return result
 
 
@@ -210,7 +206,7 @@ def auto(
     if isinstance(node, SequenceNode) and not is_lhs:
         sequence = handle_seq(node)
         if isinstance(sequence, dict):
-            sequence["!repr"] = list(map(auto, sequence["!repr"]))
+            sequence[T.repr] = list(map(auto, sequence[T.repr]))
         else:
             sequence = list(map(auto, sequence))
         return sequence

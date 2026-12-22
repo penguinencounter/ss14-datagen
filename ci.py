@@ -23,7 +23,7 @@ def _query(conf_file: Path, quiet: bool = True) -> str:
     )
     cmdline: list[str] = ["git", "ls-remote", ci_options["repo"], full_name]
 
-    result = str(subprocess.check_output(cmdline), encoding='utf-8')
+    result = str(subprocess.check_output(cmdline), encoding="utf-8")
     commit_hash = result.split("\t")[0]
     if not quiet:
         print(commit_hash)
@@ -36,7 +36,9 @@ def _query(conf_file: Path, quiet: bool = True) -> str:
 )
 @click.argument(
     "conf_file",
-    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path),
+    type=click.Path(
+        exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path
+    ),
 )
 def query(conf_file: Path):
     _query(conf_file, quiet=False)
@@ -52,7 +54,7 @@ def _check(conf_file: Path, bundle_manifest: Path, quiet: bool = True):
     if not bundle_manifest.exists():
         return result("false")
 
-    with open(bundle_manifest, 'r', encoding='utf-8') as f:
+    with open(bundle_manifest, "r", encoding="utf-8") as f:
         manifest_data = json.load(f)
 
     if "commit" not in manifest_data:
@@ -67,11 +69,15 @@ def _check(conf_file: Path, bundle_manifest: Path, quiet: bool = True):
 @root.command("check", help="check the up-to-date status of a bundle manifest")
 @click.argument(
     "conf_file",
-    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path),
+    type=click.Path(
+        exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path
+    ),
 )
 @click.argument(
     "bundle_manifest",
-    type=click.Path(exists=False, file_okay=True, dir_okay=False, readable=True, path_type=Path),
+    type=click.Path(
+        exists=False, file_okay=True, dir_okay=False, readable=True, path_type=Path
+    ),
 )
 def check(conf_file: Path, bundle_manifest: Path):
     _check(conf_file, bundle_manifest, quiet=False)
@@ -80,7 +86,9 @@ def check(conf_file: Path, bundle_manifest: Path):
 @root.command("clone", help="clone the remote specified in a CI configuration file")
 @click.argument(
     "conf_file",
-    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path),
+    type=click.Path(
+        exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path
+    ),
 )
 def clone(conf_file: Path):
     with open(conf_file, "r", encoding="utf-8") as f:

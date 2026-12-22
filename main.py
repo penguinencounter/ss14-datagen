@@ -13,6 +13,7 @@ from yaml import SequenceNode, compose, safe_load
 import src.yaml2json as yaml2json
 from src.output import rp, track
 from src.util import DatagenEnvironment, inject_env, rm_bom
+from src.tags import Tags
 
 
 def load_enviroment(configuration: dict) -> DatagenEnvironment:
@@ -112,7 +113,9 @@ def load_locales(locale: dict[str, list[Path]]) -> dict[str, list[str]]:
 @click.command()
 @click.argument(
     "conf_file",
-    type=click.Path(exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path),
+    type=click.Path(
+        exists=True, readable=True, file_okay=True, dir_okay=False, path_type=Path
+    ),
 )
 def main(conf_file: Path):
     with open(conf_file, "r", encoding="utf-8") as f:
@@ -146,7 +149,12 @@ def main(conf_file: Path):
             if not isinstance(data, SequenceNode):
                 rp("[yellow] skipping (wrong data type, file empty?)")
                 continue
-            all_the_partials += yaml2json.auto(data)
+            this_file = yaml2json.auto(data)
+            for item in this_file:
+                if not isinstance(item, dict):
+                    raise TypeError("Non-mapping partial")
+                item |= {Tags.partial_source: str(file.relative_to(env.base_path))}
+            all_the_partials += this_file
 
     rp(f"[green][bold]{len(all_the_prototypes)}[/] prototypes[/]")
     rp(f"[green][bold]{len(all_the_partials)}[/] partials[/]")
