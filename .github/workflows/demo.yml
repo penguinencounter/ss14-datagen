@@ -37,9 +37,10 @@ jobs:
           path: datagen
           filter: 'tree:0'
           fetch-depth: 0
-      - name: Create worktree of distrib branch
+      - name: Set up additional directories
         run: |
           git -C "$GITHUB_WORKSPACE/datagen" worktree add "$GITHUB_WORKSPACE/distrib" distrib
+          mkdir -p "$GITHUB_WORKSPACE/changes"
       - name: Fill out environment from matrix data
         run: |
           # Determine the filename by reading the manifest again:
