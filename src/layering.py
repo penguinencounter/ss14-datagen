@@ -1,5 +1,4 @@
 # layering rules (inheritance & partials)
-# attach "!src" to mappings to declare what ID owns them (for developers)
 
 import copy
 from typing import Any
@@ -11,7 +10,7 @@ def mapping_strip_tags(mapping: dict) -> dict:
     return {
         k: v
         for k, v in mapping.items()
-        if k in ["!type", "!tag"] or not k.startswith("!")
+        if k in [RT.type, T.tag] or not k.startswith("!")
     }
 
 
@@ -22,8 +21,8 @@ def value_or_repr(item: Any) -> Any:
 
 
 def merge_mappings(bottom: dict, top: dict, inheritance: bool) -> dict:
-    # Consider !Clear
-    result = copy.deepcopy(bottom) if "!Clear" not in top else {}
+    result = copy.deepcopy(bottom) if RT.Clear not in top else {}
+
     for k, v in mapping_strip_tags(top).items():
         if isinstance(v, dict):
             # Consider !Remove
@@ -42,6 +41,7 @@ def merge_mappings(bottom: dict, top: dict, inheritance: bool) -> dict:
                 continue
         if k in result:
             result[k] = merge_generic(result[k], v)
+
     if inheritance:
         if "id" in bottom:
             if T.inheritance not in result:
@@ -53,6 +53,7 @@ def merge_mappings(bottom: dict, top: dict, inheritance: bool) -> dict:
         if T.partials not in result:
             result[T.partials] = []
         result[T.partials].append(top[T.partial_source])
+
     return result
 
 

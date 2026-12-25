@@ -22,9 +22,7 @@ def handle_map(
         elif map.tag.startswith(RT.IndexP):
             output.secondary[RT.Index] = map.tag[len(RT.IndexP) :]
         elif map.tag.startswith(RT.CombineIndexP):
-            output.secondary[RT.CombineIndex] = int(
-                map.tag[len(RT.CombineIndexP) :]
-            )
+            output.secondary[RT.CombineIndex] = int(map.tag[len(RT.CombineIndexP) :])
         elif map.tag == RT.Clear:
             output.secondary[RT.Clear] = True
         elif map.tag == RT.Remove:
@@ -95,10 +93,12 @@ def handle_scalar_inner(
             attachments[RT.PartialOnly] = True
             return scalar.value
         case RT.Append:
-            if attachments is None:
-                rp("[red]!Append in non-dict context[/]")
-                raise ValueError("inappropriate !Append")
-            attachments[RT.Append] = True
+            # thanks starlight (this doesn't do anything)
+
+            # if attachments is None:
+            #     rp("[red]!Append in non-dict context[/]")
+            #     raise ValueError("inappropriate !Append")
+            # attachments[RT.Append] = True
             return scalar.value
         case RT.Remove:
             if is_lhs:
@@ -112,9 +112,7 @@ def handle_scalar_inner(
             else:
                 return {RT.Remove: True}
         case tag if tag.startswith(RT.IndexP):
-            value = tag[
-                len(RT.IndexP) :
-            ]  # "-0" means something different than "0" smh
+            value = tag[len(RT.IndexP) :]  # "-0" means something different than "0" smh
             if is_lhs:
                 assert repr_hint is not None
                 repr_hint[RT.Index] = value
