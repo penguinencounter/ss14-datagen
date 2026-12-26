@@ -12,7 +12,7 @@ console = Console(
     color_system="256" if is_forced_color else "auto",
     width=1000 if "CI" in os.environ else None,
 )
-traceback.install()
+traceback.install(show_locals=False)
 rp = console.print
 
 T = TypeVar("T")

@@ -9,7 +9,7 @@ def resolve_env(match: re.Match) -> str:
 
 
 def inject_env(content: str) -> str:
-    return re.sub(r"\$\{(\w+)\}", resolve_env, content)
+    return re.sub(r"\$\{(\w+)}", resolve_env, content)
 
 
 class DatagenEnvironment(NamedTuple):

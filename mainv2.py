@@ -1,30 +1,32 @@
 import gzip
+import functools
 import json
 import os
-from pathlib import Path
 import time
+from pathlib import Path
+from typing import Callable
 
+import rich_click as click
+import yaml
 from rich.progress import (
     DownloadColumn,
-    FileSizeColumn,
     Progress,
     TimeElapsedColumn,
     MofNCompleteColumn,
 )
-import rich_click as click
-import yaml
 
-from src.output import rp, console, supports_live_output
+import src.layering as layering
 import src.yaml2json as yaml2json
+from src.output import rp, console, supports_live_output
 
-# Since the C# part of the codebase is doing most of the work resolving partials and inheritance
+# Since the C# part of the codebase is doing most of the work resolving partials and
+# inheritance
 # we just have to convert everything to JSON. It's literally just !type.
 
 
-def read_and_convert(file: Path) -> list[dict]:
+def read_yaml(file: Path) -> list[dict]:
     if file.name.endswith(".gz"):
         context = gzip.open(file, "rt", encoding="utf-8")
-        # total_size = gzip.
     else:
         context = open(file, "r", encoding="utf-8")
     with context:
@@ -64,7 +66,8 @@ def read_and_convert(file: Path) -> list[dict]:
                 if not supports_live_output and now - last_upd_time > 0.5:
                     last_upd_time = now
                     rp(
-                        f"[green]Parse[/] [cyan]{file.name}[/]: {context.tell()} / {eof} ({context.tell()/eof*100:.2f}%)"
+                        f"[green]Parse[/] [cyan]{file.name}[/]: {context.tell()} / "
+                        f"{eof} ({context.tell() / eof * 100:.2f}%)",
                     )
 
                 resulting_node = scan.compose_node(seq, index)
@@ -92,7 +95,8 @@ def read_and_convert(file: Path) -> list[dict]:
             if not supports_live_output:
                 progress.stop()
             tracker = progress.add_task(
-                f"[green]Convert [cyan]{file.name}", total=len(seq_content)
+                f"[green]Convert [cyan]{file.name}",
+                total=len(seq_content),
             )
             for i, itm in enumerate(seq_content):
                 progress.update(tracker, advance=1)
@@ -100,7 +104,8 @@ def read_and_convert(file: Path) -> list[dict]:
                 if not supports_live_output and now - last_upd_time > 0.5:
                     last_upd_time = now
                     rp(
-                        f"[green]Convert[/] [cyan]{file.name}[/]: {i} / {len(seq_content)} ({i/len(seq_content)*100:.2f}%)"
+                        f"[green]Convert[/] [cyan]{file.name}[/]: {i} / "
+                        f"{len(seq_content)} ({i / len(seq_content) * 100:.2f}%)",
                     )
                 converted.append(yaml2json.auto(itm))
 
@@ -110,23 +115,59 @@ def read_and_convert(file: Path) -> list[dict]:
         return converted
 
 
+def read_json(file: Path) -> list[dict]:
+    if file.name.endswith(".gz"):
+        context = gzip.open(file, "rt", encoding="utf-8")
+    else:
+        context = open(file, "r", encoding="utf-8")
+    with context:
+        rp(f"[green]Parse[/] [cyan]{file.name}[/]")
+        return json.load(context)
+
+
+def route_file(file: Path) -> Callable[[Path], list[dict]]:
+    if file.name.endswith(".yml.gz") or file.name.endswith(".yml"):
+        return read_yaml
+    elif file.name.endswith(".json.gz") or file.name.endswith(".json"):
+        return read_json
+    else:
+        raise TypeError(f"Unsupported file type for {file}")
+
+
 @click.command()
 @click.argument(
-    "output_file", type=click.Path(exists=False, dir_okay=False, path_type=Path)
+    "output_file",
+    type=click.Path(exists=False, dir_okay=False, path_type=Path),
 )
 @click.argument(
-    "yaml_files", type=click.Path(exists=True, dir_okay=False, path_type=Path), nargs=-1
+    "source_files",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    nargs=-1,
 )
-def root(output_file: Path, yaml_files: tuple[Path, ...]):
-    if not yaml_files:
+def root(output_file: Path, source_files: tuple[Path, ...]):
+    if not source_files:
         rp("[red][bold]Error[/] not enough input files")
         exit(2)
-    rp(output_file)
-    rp(yaml_files)
-    for file in yaml_files:
-        rp(file)
-        with open(output_file, "w", encoding="utf-8") as f:
-            json.dump(read_and_convert(file), f)
+    rp(f"[green]Output[/] [cyan]{output_file}")
+    rp(f"[green]Sources[/] [cyan]{" ".join(map(str, source_files))}")
+
+    for file in source_files:
+        route_file(file)
+
+    sources: list[list[dict]] = []
+    for file in source_files:
+        rp(f"[bold blue]Loading[/] [magenta]{file}")
+        parser = route_file(file)
+        sources.append(parser(file))
+
+    rp("[bold blue]Merging...")
+    result = functools.reduce(layering.merge_all, sources)
+
+    rp("[bold blue]Exporting...")
+    with open(output_file, "w", encoding="utf-8") as f:
+        json.dump(result, f)
+
+    rp("[bold green]Complete!")
 
 
 if __name__ == "__main__":
