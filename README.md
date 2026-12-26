@@ -33,3 +33,34 @@ You can then test this by running `./test_ci.sh <your_generator_file>`.
 ### Update manifest.json
 Assign your new server/branch combo a name in manifest.json and point it at your new generator file.
 (This will cause the CI to automatically pick up your generator.)
+
+
+## stupid testing tools
+so basically, `jq`
+
+### convert everything to JSON so you can jq it
+```sh
+uv run to_json.py [output].json [input].yml.gz
+
+uv run to_json.py export_sl_client.json ../ss14-datagen-cs-distrib/dist/starlight-dev-client.yml.gz
+uv run to_json.py export_sl_server.json ../ss14-datagen-cs-distrib/dist/starlight-dev-server.yml.gz
+```
+
+### make a 'schema' file (list of IDs)
+```sh
+jq 'group_by(.type) | map({ (.[0].type): . | map(.id)}) | add' <export_sl_server.json >export_sl_schema.json
+```
+
+### compare client/server views of a prototype
+```sh
+source compare.sh       # assumes export_sh_client/server.json
+vscdiff [type] [ident]  # Visual Studio Code
+termdiff [type] [ident] # git-diff
+
+vscdiff entity PlushieLizard
+```
+```sh
+./compare.sh [db1] [db2] [type] [ident]
+
+./compare.sh export_sl_client.json export_sl_server.json entity PlushieLizard
+```
